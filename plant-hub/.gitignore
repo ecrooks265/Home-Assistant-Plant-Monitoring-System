@@ -1,0 +1,8 @@
+# Home Assistant secrets & runtime — keep these out of git
+secrets.yaml
+*.db
+*.db-*
+*.log
+.storage/
+.cloud/
+tts/

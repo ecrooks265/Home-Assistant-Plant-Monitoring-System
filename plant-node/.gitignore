@@ -1,0 +1,7 @@
+# Secrets — never commit real credentials
+include/config.h
+
+# PlatformIO / editor
+.pio/
+.vscode/
+*.bin

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/plant-monitor/contract/state.schema.json",
+  "title": "Plant node state payload",
+  "description": "Payload published (unretained) to plants/<NODE_ID>/state once per reading cycle. Plant Monitor MQTT contract v1.0.0. Core fields are always present; soil-sensor fields are null when no soil sensor is attached. The object is OPEN FOR EXTENSION: a new sensor MAY add a numeric field (a minor contract bump); renaming, removing, or retyping a field is a major bump.",
+  "type": "object",
+  "required": ["light_raw", "rssi"],
+  "properties": {
+    "moisture_raw": {
+      "type": ["integer", "null"],
+      "description": "Raw capacitive soil reading (roughly dry..wet). null when no soil sensor is attached."
+    },
+    "moisture_pct": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Soil moisture mapped to 0-100% via this sensor's CAL_DRY/CAL_WET. null when no soil sensor. NOTE: % is calibrated per sensor and is not comparable across devices without matching calibration."
+    },
+    "temperature": {
+      "type": ["number", "null"],
+      "description": "Temperature in degrees Celsius from the soil sensor. null when no soil sensor. Reads high (self-heating); treat as approximate."
+    },
+    "light_raw": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4095,
+      "description": "Light level from the LDR voltage divider, 12-bit ADC (0-4095). Relative, not calibrated lux."
+    },
+    "rssi": {
+      "type": "integer",
+      "maximum": 0,
+      "description": "WiFi signal strength in dBm (negative)."
+    },
+    "ph": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 14,
+      "description": "Reserved (roadmap): soil pH, 0-14. Omitted or null until a pH sensor is fitted."
+    }
+  },
+  "additionalProperties": {
+    "type": ["number", "integer", "null"],
+    "description": "Forward-compatibility: an unrecognised future sensor field must be numeric or null."
+  },
+  "examples": [
+    { "moisture_raw": 715, "moisture_pct": 55, "temperature": 21.5, "light_raw": 1450, "rssi": -62 },
+    { "moisture_raw": null, "moisture_pct": null, "temperature": null, "light_raw": 1450, "rssi": -62 }
+  ]
+}

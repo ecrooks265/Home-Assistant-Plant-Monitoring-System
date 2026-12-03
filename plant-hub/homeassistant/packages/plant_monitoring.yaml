@@ -1,0 +1,72 @@
+# Home Assistant package for the plant monitoring hub.
+#
+# The sensor entities are created automatically by MQTT discovery (each node
+# publishes its own config) — nothing to declare here for those. This file holds
+# the hub-side logic: per-plant dry alerts + a daily digest.
+#
+# Node identity map — keep in sync with each node's config.h (see contract/MQTT_CONTRACT.md):
+#   Philodendron : NODE_ID plant-philodendron  NODE_SLUG philodendron -> sensor.philodendron_*
+#   Boston Fern  : NODE_ID plant-boston-fern   NODE_SLUG boston_fern  -> sensor.boston_fern_*
+#
+# To enable packages, add this once to configuration.yaml:
+#   homeassistant:
+#     packages: !include_dir_named packages
+#
+# notify.mobile_app_evans_iphone is this install's mobile notify service (HA companion app).
+
+automation:
+  # Philodendron likes the top of the soil to dry out between waterings, so only
+  # nudge once it's genuinely dry. Low threshold on purpose.
+  - alias: "Plant dry alert — Philodendron"
+    id: plant_dry_alert_philodendron
+    trigger:
+      - trigger: numeric_state
+        entity_id: sensor.philodendron_moisture_pct
+        below: 25                 # TUNE: compare readings just-watered vs when it wants water
+        for: "00:30:00"           # sustained, to ignore a single noisy reading
+    action:
+      - action: notify.mobile_app_evans_iphone
+        data:
+          title: "🪴 Philodendron is dry"
+          message: >-
+            Soil moisture is {{ states('sensor.philodendron_moisture_pct') }}%
+            (below 25%). Time to water.
+    mode: single
+
+  # Boston fern wants soil kept consistently moist — alert while it's still fairly
+  # damp, well before it dries out. High threshold on purpose.
+  # (Fires once the fern's node is flashed and sensor.boston_fern_* exists.)
+  - alias: "Plant dry alert — Boston Fern"
+    id: plant_dry_alert_boston_fern
+    trigger:
+      - trigger: numeric_state
+        entity_id: sensor.boston_fern_moisture_pct
+        below: 50                 # TUNE: ferns like it moist — adjust after observing
+        for: "00:30:00"
+    action:
+      - action: notify.mobile_app_evans_iphone
+        data:
+          title: "🌿 Boston fern needs water"
+          message: >-
+            Soil moisture is {{ states('sensor.boston_fern_moisture_pct') }}%
+            (below 50%). Ferns like to stay moist — water it.
+    mode: single
+
+  # Once-a-day summary so you can do a single morning check of both plants.
+  - alias: "Plant daily digest"
+    id: plant_daily_digest
+    trigger:
+      - trigger: time
+        at: "08:00:00"
+    action:
+      - action: notify.mobile_app_evans_iphone
+        data:
+          title: "🌱 Daily plant check"
+          message: >-
+            Philodendron — moisture {{ states('sensor.philodendron_moisture_pct') }}%,
+            light {{ states('sensor.philodendron_light_raw') }}.
+            Boston fern — moisture {{ states('sensor.boston_fern_moisture_pct') }}%,
+            light {{ states('sensor.boston_fern_light_raw') }}.
+    mode: single
+# Adding another plant? Copy a dry-alert block, swap the slug, add a digest line,
+# and flash a node with the matching NODE_SLUG.
